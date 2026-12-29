@@ -62,7 +62,7 @@ Tính theo tỉ lệ từ khu vực thử; 1,41 tỉ điểm gốc, gấp 25 l�
 
 Bộ nhớ khi tạo tile từ 550 triệu điểm chưa được đo; Docker hiện có 15 GB.
 
-## Quyết định cần xác nhận: khoảng cách giữa các điểm
+## Quyết định: khoảng cách giữa các điểm
 
 | `point_spacing_m` | Ước tính tổng số điểm |
 | --- | --- |
@@ -73,4 +73,4 @@ Bộ nhớ khi tạo tile từ 550 triệu điểm chưa được đo; Docker hi
 
 Hai mức 0,30 và 0,35 đo trên `cloud22_sub_block_0`, tức mật độ của một khu vực nhiều cây trồng.
 
-**Đề xuất: giữ 0,25 m.** Sau khi sửa lỗi trên, trình duyệt chỉ tải phần đang nhìn, nên tổng số điểm gần như không ảnh hưởng độ mượt. Cái giá là khoảng 8 GB ổ đĩa.
+**Đã chốt ngày 29/12/2026: giữ 0,25 m, chấp nhận vượt mức 300 triệu điểm.** Sau khi sửa lỗi trên, trình duyệt chỉ tải phần đang nhìn, nên tổng số điểm gần như không ảnh hưởng độ mượt. Cái giá là khoảng 8 GB ổ đĩa.
