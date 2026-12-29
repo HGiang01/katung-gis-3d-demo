@@ -1,21 +1,39 @@
-import { Button } from "@/components/ui/button"
+import type { Viewer } from "cesium"
+import { useEffect, useState } from "react"
+
+import type { ProjectDto } from "@/api/types"
+import { SceneView } from "@/features/viewer"
 
 export function App() {
+  const [project, setProject] = useState<ProjectDto>()
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    // shortcut: fixed pilot project, read it from the backend when that exists
+    fetch("/dev-project.json")
+      .then((response) => {
+        if (!response.ok) throw new Error(response.statusText)
+        return response.json()
+      })
+      .then(setProject)
+      .catch(() => setFailed(true))
+  }, [])
+
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <main className="h-svh">
+      {failed && (
+        <p role="alert" className="p-4 text-sm">
+          Không tải được thông tin dự án.
+        </p>
+      )}
+      {project && <SceneView project={project} onReady={exposeViewer} />}
+    </main>
   )
+}
+
+// lets the pilot measurements reach the scene; never part of a production build
+function exposeViewer(viewer: Viewer) {
+  if (import.meta.env.DEV) Object.assign(window, { viewer })
 }
 
 export default App

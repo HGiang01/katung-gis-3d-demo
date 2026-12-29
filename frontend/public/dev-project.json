@@ -1,0 +1,37 @@
+{
+  "slug": "katung-demo",
+  "name": "KATUNG 1-5000",
+  "bounds": [
+    108.5342631932324,
+    14.024622355381686,
+    108.55106092091462,
+    14.055646892193218
+  ],
+  "layers": [
+    {
+      "kind": "terrain",
+      "name": "Địa hình",
+      "url": "/tiles/static/katung-demo/2026-12-29-pilot/terrain",
+      "options": {}
+    },
+    {
+      "kind": "orthophoto",
+      "name": "Ảnh trực giao",
+      "url": "/tiles/ortho/katung-demo-2026-12-29-pilot/{z}/{x}/{y}",
+      "options": {
+        "minZoom": 13,
+        "maxZoom": 21
+      }
+    },
+    {
+      "kind": "pointcloud",
+      "name": "Point cloud",
+      "url": "/tiles/static/katung-demo/2026-12-29-pilot/pointcloud/tileset.json",
+      "options": {
+        "minHeight": 480.45005000000003,
+        "maxHeight": 588.35505,
+        "pointCount": 22047404
+      }
+    }
+  ]
+}
