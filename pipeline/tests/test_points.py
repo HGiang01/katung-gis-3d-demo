@@ -110,3 +110,31 @@ def test_large_files_do_not_hang(tmp_path, make_config):
 
     positions, _ = read_tiles(tmp_path / "web" / "pointcloud" / "tileset.json")
     assert len(positions) == point_count
+
+
+def test_geometric_error_allows_coarse_tiles(tmp_path, make_config):
+    # viewers multiply the error by the scale of the tile transforms; an inflated error
+    # makes them download every point even when the camera is far away
+    cfg = make_config(write_las(tmp_path / "a.las", 9217, random_points(150_000, 300, 1)))
+    build_pointcloud(cfg, inventory(cfg), tmp_path / "work", tmp_path / "web")
+    errors = []
+
+    def collect_errors(tile: dict, folder, scale: float, parent_error: float):
+        scale *= np.linalg.norm(tile.get("transform", [1, 0, 0])[:3])
+        error = tile["geometricError"] * scale
+        assert error <= parent_error * 1.001
+        errors.append(error)
+
+        uri = tile.get("content", {}).get("uri", "")
+        if uri.endswith(".json"):
+            collect_errors(json.loads((folder / uri).read_text())["root"], (folder / uri).parent, scale, error)
+        for child in tile.get("children", []):
+            collect_errors(child, folder, scale, error)
+
+    tileset_path = tmp_path / "web" / "pointcloud" / "tileset.json"
+    collect_errors(json.loads(tileset_path.read_text())["root"], tileset_path.parent, 1, np.inf)
+
+    # the tile below the preview holds one point every 1.7 m (424 m diagonal / 250),
+    # and py3dtiles writes 10 times that spacing
+    assert errors[1] == pytest.approx(17, rel=0.05)
+    assert len(errors) > 5

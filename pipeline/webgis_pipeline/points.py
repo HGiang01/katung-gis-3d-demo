@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 
 import pdal
@@ -62,6 +63,7 @@ def build_pointcloud(cfg: PipelineConfig, sources: list[LasSource], work: Path, 
                 *PY3DTILES, "convert", *map(str, thinned_files),
                 "--srs_in", str(cfg.srid), "--srs_out", "4978", "--out", str(temporary),
             ])
+            _correct_geometric_errors(temporary / "tileset.json")
 
     return sum(inspect_las(thinned).point_count for thinned in thinned_files)
 
@@ -71,3 +73,27 @@ def _thin_file(src: Path, thinned: Path, spacing: float) -> None:
         pdal.Pipeline(json.dumps(thin_pipeline(src, temporary, spacing))).execute()
 
     print(f"thinned {src.name}", flush=True)
+
+
+def _correct_geometric_errors(tileset_path: Path, parent_scale: float = 1) -> None:
+    """Undo the tile scale in the errors, because viewers apply that scale themselves.
+
+    py3dtiles stores points 100 times smaller and scales them back with a transform, but it
+    writes the errors in metres. Uncorrected, viewers always load the finest level.
+    """
+    tileset = json.loads(tileset_path.read_text(encoding="utf-8"))
+
+    def correct_tile(tile: dict, scale: float) -> None:
+        # length of the transform's first column, 1 if the tile has no transform
+        scale *= math.hypot(*tile.get("transform", [1, 0, 0])[:3])
+        tile["geometricError"] /= scale
+
+        content_uri = tile.get("content", {}).get("uri", "")
+        if content_uri.endswith(".json"):
+            _correct_geometric_errors(tileset_path.parent / content_uri, scale)
+        for child in tile.get("children", []):
+            correct_tile(child, scale)
+
+    correct_tile(tileset["root"], parent_scale)
+    tileset["geometricError"] = tileset["root"]["geometricError"]
+    tileset_path.write_text(json.dumps(tileset), encoding="utf-8")
