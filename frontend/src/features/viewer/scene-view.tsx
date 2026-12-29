@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Globe, useCesium, Viewer, type CesiumComponentRef } from "resium"
 
 import type { LayerKind, ProjectDto } from "@/api/types"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 
 import { OrthoLayer } from "./ortho-layer"
 import { PointCloudLayer } from "./point-cloud-layer"
@@ -21,9 +22,14 @@ import { PointCloudLayer } from "./point-cloud-layer"
 interface SceneViewProps {
   project: ProjectDto
   onReady?: (viewer: CesiumViewer) => void
+  onLoadingChange?: (loading: boolean) => void
 }
 
-export function SceneView({ project, onReady }: SceneViewProps) {
+export function SceneView({
+  project,
+  onReady,
+  onLoadingChange,
+}: SceneViewProps) {
   const viewerRef = useRef<CesiumComponentRef<CesiumViewer>>(null)
   const [groundLoaded, setGroundLoaded] = useState(false)
   const [pointsLoaded, setPointsLoaded] = useState(false)
@@ -56,6 +62,8 @@ export function SceneView({ project, onReady }: SceneViewProps) {
   }
 
   const loading = !error && !(groundLoaded && (pointsLoaded || !pointCloud))
+
+  useEffect(() => onLoadingChange?.(loading), [loading, onLoadingChange])
 
   return (
     <div className="relative h-full" aria-busy={loading}>
@@ -104,13 +112,13 @@ export function SceneView({ project, onReady }: SceneViewProps) {
         )}
       </Viewer>
 
-      {(loading || error) && (
-        <p
-          role={error ? "alert" : "status"}
-          className="absolute top-4 left-4 rounded-md bg-background px-3 py-2 text-sm text-foreground"
+      {error && (
+        <Alert
+          variant="destructive"
+          className="absolute top-4 left-1/2 w-fit -translate-x-1/2"
         >
-          {error ?? "Đang tải cảnh 3D…"}
-        </p>
+          <AlertTitle>{error}</AlertTitle>
+        </Alert>
       )}
     </div>
   )

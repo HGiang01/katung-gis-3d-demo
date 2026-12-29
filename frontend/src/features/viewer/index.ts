@@ -1,1 +1,5 @@
+export { defaultLayerSettings } from "./layer-settings"
 export { SceneView } from "./scene-view"
+export { LayerPanel } from "./ui/layer-panel"
+export { StatusBar } from "./ui/status-bar"
+export { Toolbar } from "./ui/toolbar"
