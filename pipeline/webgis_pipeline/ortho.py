@@ -37,7 +37,7 @@ def build_ortho(cfg: PipelineConfig, work: Path, out: Path) -> OrthoInfo:
         # many gigabytes, and quick to make again
         transparent.unlink()
 
-    return _read_info(mbtiles)
+    return read_ortho_info(mbtiles)
 
 
 def _write_transparent_image(cfg: PipelineConfig, output: Path) -> None:
@@ -82,7 +82,7 @@ def _write_mbtiles(cfg: PipelineConfig, transparent: Path, output: Path) -> None
         projected.unlink(missing_ok=True)
 
 
-def _read_info(mbtiles: Path) -> OrthoInfo:
+def read_ortho_info(mbtiles: Path) -> OrthoInfo:
     connection = sqlite3.connect(mbtiles)
     min_zoom, max_zoom = connection.execute("SELECT min(zoom_level), max(zoom_level) FROM tiles").fetchone()
     (bounds,) = connection.execute("SELECT value FROM metadata WHERE name = 'bounds'").fetchone()

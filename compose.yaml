@@ -19,5 +19,32 @@ services:
       - ./data:/source:ro
       - ./pipeline/run-terrain.sh:/run-terrain.sh:ro
 
+  martin:
+    image: ghcr.io/maplibre/martin:2.1.0
+    command: [--config, /data/martin/config.yaml]
+    restart: unless-stopped
+    volumes:
+      - tiles:/data:ro
+    healthcheck:
+      test: [CMD, martin, health]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:1.30.9-alpine
+    restart: unless-stopped
+    depends_on:
+      martin:
+        condition: service_healthy
+    # only this computer; use "443:443" to open it to the internal network
+    ports:
+      - 127.0.0.1:80:80
+      - 127.0.0.1:443:443
+    volumes:
+      - tiles:/data:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+
 volumes:
   tiles:

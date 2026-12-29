@@ -95,8 +95,8 @@ def _write_ground_tile(las_files: list[Path], wide_box: Box, box: Box, cell_m: f
 
 
 def _merge_ground_tiles(cfg: PipelineConfig, sources: list[LasSource], tiles: list[Path], output: Path) -> None:
-    project_box = _project_box(cfg, sources)
-    wide_box = _snap(_grow(project_box, PROJECT_MARGIN_M), COARSE_CELL_M)
+    project = project_box(cfg, sources)
+    wide_box = _snap(_grow(project, PROJECT_MARGIN_M), COARSE_CELL_M)
     cell_m = cfg.dem_resolution_m
 
     mosaic = gdal.BuildVRT(
@@ -121,13 +121,13 @@ def _merge_ground_tiles(cfg: PipelineConfig, sources: list[LasSource], tiles: li
 
     gdal.Warp(
         str(output), heights, format="GTiff", srcSRS=f"EPSG:{cfg.srid}", dstSRS="EPSG:4326", resampleAlg="bilinear",
-        outputBounds=project_box, outputBoundsSRS=f"EPSG:{cfg.srid}",
+        outputBounds=project, outputBoundsSRS=f"EPSG:{cfg.srid}",
         # the terrain image reads this file with GDAL 2.4
         creationOptions=["GEOTIFF_VERSION=1.0", "COMPRESS=DEFLATE", "TILED=YES"],
     )
 
 
-def _project_box(cfg: PipelineConfig, sources: list[LasSource]) -> Box:
+def project_box(cfg: PipelineConfig, sources: list[LasSource]) -> Box:
     boxes = [_box_of(source) for source in sources]
 
     if cfg.ortho_crop is not None:

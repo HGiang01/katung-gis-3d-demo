@@ -2,6 +2,7 @@ import argparse
 from pathlib import Path
 
 from webgis_pipeline.config import load_config
+from webgis_pipeline.manifest import write_manifest, write_martin_config
 from webgis_pipeline.ortho import build_ortho
 from webgis_pipeline.points import build_pointcloud
 from webgis_pipeline.sources import inventory
@@ -12,7 +13,7 @@ DATA_DIR = Path("/data")
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="webgis_pipeline")
-    parser.add_argument("command", choices=["inventory", "pointcloud", "ortho", "dem"])
+    parser.add_argument("command", choices=["inventory", "pointcloud", "ortho", "dem", "manifest"])
     parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args(argv)
 
@@ -33,7 +34,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{point_count:,} points in {out / 'pointcloud'}")
     elif args.command == "ortho":
         print(build_ortho(cfg, work, out))
-    else:
+    elif args.command == "dem":
         print(build_dem(cfg, inventory(cfg), work))
+    else:
+        print(write_manifest(cfg, inventory(cfg), work, out))
+        print(write_martin_config(DATA_DIR))
 
     return 0
