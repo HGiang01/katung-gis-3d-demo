@@ -1,13 +1,9 @@
 import "cesium/Build/Cesium/Widgets/widgets.css"
 
 import {
-  BoundingSphere,
   Cartesian3,
   CesiumTerrainProvider,
   Color,
-  Ellipsoid,
-  HeadingPitchRange,
-  Math as CesiumMath,
   Rectangle,
   type Viewer as CesiumViewer,
 } from "cesium"
@@ -17,6 +13,7 @@ import { Globe, useCesium, Viewer, type CesiumComponentRef } from "resium"
 import type { LayerKind, ProjectDto } from "@/api/types"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 
+import { showProject } from "./camera"
 import { createHeightShader } from "./height-shader"
 import type { LayerSettings } from "./layer-settings"
 import { OrthoLayer } from "./ortho-layer"
@@ -107,11 +104,7 @@ export function SceneView({
         selectionIndicator={false}
         timeline={false}
       >
-        <InitialView
-          limits={limits}
-          groundHeight={pointCloud?.options.minHeight ?? 0}
-          onReady={onReady}
-        />
+        <InitialView project={project} onReady={onReady} />
         <Globe
           cartographicLimitRectangle={limits}
           depthTestAgainstTerrain
@@ -151,28 +144,20 @@ export function SceneView({
 }
 
 interface InitialViewProps {
-  limits: Rectangle
-  groundHeight: number
+  project: ProjectDto
   onReady?: (viewer: CesiumViewer) => void
 }
 
 // a child of Viewer, because the viewer does not exist yet in effects of SceneView
-function InitialView({ limits, groundHeight, onReady }: InitialViewProps) {
+function InitialView({ project, onReady }: InitialViewProps) {
   const { viewer } = useCesium()
 
   useEffect(() => {
     if (!viewer) return
 
-    viewer.camera.flyToBoundingSphere(
-      BoundingSphere.fromRectangle3D(limits, Ellipsoid.WGS84, groundHeight),
-      {
-        duration: 0,
-        // a range of 0 lets Cesium choose the distance that shows the whole area
-        offset: new HeadingPitchRange(0, CesiumMath.toRadians(-45), 0),
-      }
-    )
+    showProject(viewer, project, 0)
     onReady?.(viewer)
-  }, [viewer, limits, groundHeight, onReady])
+  }, [viewer, project, onReady])
 
   return null
 }

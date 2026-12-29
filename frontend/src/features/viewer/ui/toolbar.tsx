@@ -15,6 +15,8 @@ interface ToolbarProps {
   measureButtonRef?: Ref<HTMLButtonElement>
   measuring: boolean
   onMeasuringChange: (measuring: boolean) => void
+  /** Where the camera looks, in degrees clockwise from north. */
+  heading: number
   onResetView: () => void
   onZoomIn: () => void
   onZoomOut: () => void
@@ -25,6 +27,7 @@ export function Toolbar({
   measureButtonRef,
   measuring,
   onMeasuringChange,
+  heading,
   onResetView,
   onZoomIn,
   onZoomOut,
@@ -67,7 +70,12 @@ export function Toolbar({
         variant="ghost"
         onClick={onFaceNorth}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5.5">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="size-5.5"
+          style={{ rotate: `${-heading}deg` }}
+        >
           <circle cx="12" cy="12" r="9.5" className="fill-none stroke-border" />
           <path d="M12 4.5 14.2 12H9.8Z" className="fill-primary" />
           <path d="M12 19.5 14.2 12H9.8Z" className="fill-muted-foreground" />

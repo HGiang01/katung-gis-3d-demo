@@ -8,3 +8,7 @@ const meters = new Intl.NumberFormat("vi-VN", {
 export function formatMeters(value: number) {
   return `${meters.format(value)} m`
 }
+
+export function formatDegrees(value: number) {
+  return `${value.toFixed(5)}°`
+}

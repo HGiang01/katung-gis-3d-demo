@@ -1,33 +1,44 @@
 import type { Viewer } from "cesium"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { fetchProject } from "@/api/projects"
 import type { ProjectDto } from "@/api/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 import { defaultLayerSettings } from "./layer-settings"
+import { LiveStatusBar } from "./live-status-bar"
+import { LiveToolbar } from "./live-toolbar"
 import { MeasureOverlay } from "./measure-overlay"
 import { SceneView } from "./scene-view"
 import { HeightLegend } from "./ui/height-legend"
 import { LayerPanel } from "./ui/layer-panel"
 import { MeasureCard } from "./ui/measure-card"
-import { StatusBar } from "./ui/status-bar"
-import { Toolbar } from "./ui/toolbar"
 import { useMeasure } from "./use-measure"
 
 export function ViewerPage({ slug }: { slug: string }) {
   const [project, setProject] = useState<ProjectDto>()
   const [projectFailed, setProjectFailed] = useState(false)
+  const [viewer, setViewer] = useState<Viewer>()
   const [loading, setLoading] = useState(true)
   const [settings, setSettings] = useState(defaultLayerSettings)
   const [cloudFailed, setCloudFailed] = useState(false)
   const measurement = useMeasure()
   const measureButtonRef = useRef<HTMLButtonElement>(null)
 
+  const handleReady = useCallback((newViewer: Viewer) => {
+    setViewer(newViewer)
+    // lets the browser tests reach the scene; never part of a production build
+    if (import.meta.env.DEV) Object.assign(window, { viewer: newViewer })
+  }, [])
+
   useEffect(() => {
+    let outdated = false
     fetchProject(slug)
-      .then(setProject)
-      .catch(() => setProjectFailed(true))
+      .then((loaded) => !outdated && setProject(loaded))
+      .catch(() => !outdated && setProjectFailed(true))
+    return () => {
+      outdated = true
+    }
   }, [slug])
 
   if (projectFailed)
@@ -55,7 +66,7 @@ export function ViewerPage({ slug }: { slug: string }) {
         settings={settings}
         cloudFailed={cloudFailed}
         onCloudFail={() => setCloudFailed(true)}
-        onReady={exposeViewer}
+        onReady={handleReady}
         onLoadingChange={setLoading}
       >
         <MeasureOverlay
@@ -73,15 +84,12 @@ export function ViewerPage({ slug }: { slug: string }) {
         cloudFailed={cloudFailed}
         onCloudRetry={() => setCloudFailed(false)}
       />
-      {/* shortcut: the camera buttons and coordinates do nothing yet, connect them in task 13 */}
-      <Toolbar
+      <LiveToolbar
+        viewer={viewer}
+        project={project}
         measureButtonRef={measureButtonRef}
         measuring={measurement.active}
         onMeasuringChange={measurement.changeActive}
-        onResetView={doNothing}
-        onZoomIn={doNothing}
-        onZoomOut={doNothing}
-        onFaceNorth={doNothing}
       />
       <div className="pointer-events-none absolute right-4 bottom-13 flex items-end gap-4 *:pointer-events-auto">
         {measurement.result && (
@@ -105,14 +113,7 @@ export function ViewerPage({ slug }: { slug: string }) {
           />
         )}
       </div>
-      <StatusBar longitude="—" latitude="—" height="—" loading={loading} />
+      <LiveStatusBar viewer={viewer} sceneLoading={loading} />
     </main>
   )
-}
-
-function doNothing() {}
-
-// lets the browser tests reach the scene; never part of a production build
-function exposeViewer(viewer: Viewer) {
-  if (import.meta.env.DEV) Object.assign(window, { viewer })
 }
