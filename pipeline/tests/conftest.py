@@ -25,6 +25,9 @@ def write_las(path: Path, epsg: int | None, xyz: np.ndarray | None = None) -> Pa
     las.red = np.full(len(xyz), 65535)
     las.green = np.full(len(xyz), 32896)
     las.blue = np.zeros(len(xyz))
+    # the ground filter only looks at last and only returns
+    las.return_number = np.ones(len(xyz), np.uint8)
+    las.number_of_returns = np.ones(len(xyz), np.uint8)
     las.write(path)
     return path
 

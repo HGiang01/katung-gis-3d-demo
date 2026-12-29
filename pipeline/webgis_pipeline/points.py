@@ -1,6 +1,4 @@
 import json
-import multiprocessing
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import pdal
@@ -8,11 +6,7 @@ import pdal
 from webgis_pipeline.config import PipelineConfig
 from webgis_pipeline.run import run
 from webgis_pipeline.sources import LasSource, inspect_las
-from webgis_pipeline.stage import atomic_output
-
-# One file of 36 million points needs about 4 GB of memory.
-# shortcut: fixed for Docker with 16 GB, make it a config value when machines differ
-PARALLEL_FILES = 3
+from webgis_pipeline.stage import atomic_output, run_parallel
 
 # py3dtiles starts its workers with fork, which hangs forever in the LAZ reader on larger files
 PY3DTILES = [
@@ -45,19 +39,22 @@ def thin_pipeline(src: Path, out: Path, spacing: float) -> list[dict]:
     ]
 
 
+def thin_sources(cfg: PipelineConfig, sources: list[LasSource], work: Path) -> list[Path]:
+    """Return one thinned, noise-free LAZ file per source, in the same order."""
+    thinned_files = [work / "thin" / f"{source.path.stem}.laz" for source in sources]
+
+    run_parallel(_thin_file, [
+        (source.path, thinned, cfg.point_spacing_m)
+        for source, thinned in zip(sources, thinned_files)
+        if not thinned.exists()
+    ])
+    return thinned_files
+
+
 def build_pointcloud(cfg: PipelineConfig, sources: list[LasSource], work: Path, out: Path) -> int:
     """Write out/pointcloud/tileset.json and return the number of points left after thinning."""
     tileset_dir = out / "pointcloud"
-    thinned_files = [work / "thin" / f"{source.path.stem}.laz" for source in sources]
-
-    with ProcessPoolExecutor(PARALLEL_FILES, multiprocessing.get_context("spawn")) as executor:
-        thinning_jobs = [
-            executor.submit(_thin_file, source.path, thinned, cfg.point_spacing_m)
-            for source, thinned in zip(sources, thinned_files)
-            if not thinned.exists()
-        ]
-        for job in thinning_jobs:
-            job.result()
+    thinned_files = thin_sources(cfg, sources, work)
 
     if not tileset_dir.exists():
         with atomic_output(tileset_dir) as temporary:

@@ -17,6 +17,7 @@ services:
     volumes:
       - tiles:/data
       - ./data:/source:ro
+      - ./pipeline/run-terrain.sh:/run-terrain.sh:ro
 
 volumes:
   tiles:
