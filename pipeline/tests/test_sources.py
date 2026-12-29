@@ -1,6 +1,6 @@
 import laspy
 import pytest
-from conftest import write_las
+from conftest import random_points, write_las
 
 from webgis_pipeline.cli import main
 from webgis_pipeline.run import CommandError, run
@@ -41,7 +41,7 @@ def test_run_reports_failed_command(tmp_path):
 
 
 def test_inventory_command_prints_totals(tmp_path, small_las, write_config, capsys):
-    write_las(tmp_path / "second.las", 9217, point_count=500)
+    write_las(tmp_path / "second.las", 9217, random_points(500))
     config_path = write_config(las=[str(tmp_path / "*.las")])
 
     assert main(["inventory", "--config", str(config_path)]) == 0

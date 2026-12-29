@@ -9,8 +9,10 @@ from pyproj import CRS
 from webgis_pipeline.config import PipelineConfig
 
 
-def write_las(path: Path, epsg: int | None, point_count: int = 1000) -> Path:
-    rng = np.random.default_rng(0)
+def write_las(path: Path, epsg: int | None, xyz: np.ndarray | None = None) -> Path:
+    if xyz is None:
+        xyz = random_points()
+
     header = laspy.LasHeader(point_format=7, version="1.4")
     header.scales = [0.001, 0.001, 0.001]
     header.offsets = [530_000, 1_551_000, 0]
@@ -18,11 +20,19 @@ def write_las(path: Path, epsg: int | None, point_count: int = 1000) -> Path:
         header.add_crs(CRS.from_epsg(epsg))
 
     las = laspy.LasData(header)
-    las.x = 530_000 + rng.uniform(0, 100, point_count)
-    las.y = 1_551_000 + rng.uniform(0, 100, point_count)
-    las.z = 500 + rng.uniform(0, 20, point_count)
+    las.x, las.y, las.z = xyz.T
+    # 16-bit colour: 255, 128 and 0 after conversion to 8 bits
+    las.red = np.full(len(xyz), 65535)
+    las.green = np.full(len(xyz), 32896)
+    las.blue = np.zeros(len(xyz))
     las.write(path)
     return path
+
+
+def random_points(count: int = 1000, size_m: float = 100, height_m: float = 20) -> np.ndarray:
+    low = [530_000, 1_551_000, 500]
+    high = [530_000 + size_m, 1_551_000 + size_m, 500 + height_m]
+    return np.random.default_rng(0).uniform(low, high, (count, 3))
 
 
 @pytest.fixture
