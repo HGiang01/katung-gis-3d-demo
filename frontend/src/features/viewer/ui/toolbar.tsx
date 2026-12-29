@@ -5,11 +5,14 @@ import {
   RiSubtractLine,
 } from "@remixicon/react"
 
+import type { Ref } from "react"
+
 import { Separator } from "@/components/ui/separator"
 
 import { IconButton } from "./icon-button"
 
 interface ToolbarProps {
+  measureButtonRef?: Ref<HTMLButtonElement>
   measuring: boolean
   onMeasuringChange: (measuring: boolean) => void
   onResetView: () => void
@@ -19,6 +22,7 @@ interface ToolbarProps {
 }
 
 export function Toolbar({
+  measureButtonRef,
   measuring,
   onMeasuringChange,
   onResetView,
@@ -32,6 +36,7 @@ export function Toolbar({
       className="absolute top-4 right-4 flex flex-col items-center gap-1 rounded-3xl bg-card p-1 text-card-foreground shadow-md ring-1 ring-foreground/5"
     >
       <IconButton
+        ref={measureButtonRef}
         label="Đo khoảng cách"
         aria-pressed={measuring}
         variant={measuring ? "default" : "ghost"}

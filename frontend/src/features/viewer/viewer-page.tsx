@@ -1,16 +1,19 @@
 import type { Viewer } from "cesium"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { fetchProject } from "@/api/projects"
 import type { ProjectDto } from "@/api/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 import { defaultLayerSettings } from "./layer-settings"
+import { MeasureOverlay } from "./measure-overlay"
 import { SceneView } from "./scene-view"
 import { HeightLegend } from "./ui/height-legend"
 import { LayerPanel } from "./ui/layer-panel"
+import { MeasureCard } from "./ui/measure-card"
 import { StatusBar } from "./ui/status-bar"
 import { Toolbar } from "./ui/toolbar"
+import { useMeasure } from "./use-measure"
 
 export function ViewerPage({ slug }: { slug: string }) {
   const [project, setProject] = useState<ProjectDto>()
@@ -18,7 +21,8 @@ export function ViewerPage({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(true)
   const [settings, setSettings] = useState(defaultLayerSettings)
   const [cloudFailed, setCloudFailed] = useState(false)
-  const [measuring, setMeasuring] = useState(false)
+  const measurement = useMeasure()
+  const measureButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     fetchProject(slug)
@@ -53,7 +57,13 @@ export function ViewerPage({ slug }: { slug: string }) {
         onCloudFail={() => setCloudFailed(true)}
         onReady={exposeViewer}
         onLoadingChange={setLoading}
-      />
+      >
+        <MeasureOverlay
+          active={measurement.active}
+          points={measurement.points}
+          onPick={measurement.addPoint}
+        />
+      </SceneView>
       <LayerPanel
         projectName={project.name}
         settings={settings}
@@ -63,21 +73,38 @@ export function ViewerPage({ slug }: { slug: string }) {
         cloudFailed={cloudFailed}
         onCloudRetry={() => setCloudFailed(false)}
       />
-      {/* shortcut: only the layer panel changes the scene, connect the toolbar and coordinates in tasks 12 and 13 */}
+      {/* shortcut: the camera buttons and coordinates do nothing yet, connect them in task 13 */}
       <Toolbar
-        measuring={measuring}
-        onMeasuringChange={setMeasuring}
+        measureButtonRef={measureButtonRef}
+        measuring={measurement.active}
+        onMeasuringChange={measurement.changeActive}
         onResetView={doNothing}
         onZoomIn={doNothing}
         onZoomOut={doNothing}
         onFaceNorth={doNothing}
       />
-      {pointCloud && showLegend && (
-        <HeightLegend
-          minHeight={pointCloud.options.minHeight}
-          maxHeight={pointCloud.options.maxHeight}
-        />
-      )}
+      <div className="pointer-events-none absolute right-4 bottom-13 flex items-end gap-4 *:pointer-events-auto">
+        {measurement.result && (
+          <MeasureCard
+            result={measurement.result}
+            onRestart={() => {
+              measurement.restart()
+              // the card disappears, so keyboard focus returns to the tool
+              measureButtonRef.current?.focus()
+            }}
+            onClear={() => {
+              measurement.changeActive(false)
+              measureButtonRef.current?.focus()
+            }}
+          />
+        )}
+        {pointCloud && showLegend && (
+          <HeightLegend
+            minHeight={pointCloud.options.minHeight}
+            maxHeight={pointCloud.options.maxHeight}
+          />
+        )}
+      </div>
       <StatusBar longitude="—" latitude="—" height="—" loading={loading} />
     </main>
   )

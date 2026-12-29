@@ -13,7 +13,7 @@ export function HeightLegend({ minHeight, maxHeight }: HeightLegendProps) {
   return (
     <aside
       aria-label="Chú giải độ cao"
-      className="absolute right-4 bottom-13 flex flex-col gap-2 rounded-2xl bg-card p-3 text-xs font-medium text-card-foreground shadow-md ring-1 ring-foreground/5"
+      className="flex flex-col gap-2 rounded-2xl bg-card p-3 text-xs font-medium text-card-foreground shadow-md ring-1 ring-foreground/5"
     >
       Độ cao (m)
       <div className="flex h-40 gap-2">

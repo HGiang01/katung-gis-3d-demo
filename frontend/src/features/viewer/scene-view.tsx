@@ -11,7 +11,7 @@ import {
   Rectangle,
   type Viewer as CesiumViewer,
 } from "cesium"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Globe, useCesium, Viewer, type CesiumComponentRef } from "resium"
 
 import type { LayerKind, ProjectDto } from "@/api/types"
@@ -30,6 +30,8 @@ interface SceneViewProps {
   onCloudFail: () => void
   onReady?: (viewer: CesiumViewer) => void
   onLoadingChange?: (loading: boolean) => void
+  /** Tools that work inside the scene. */
+  children?: ReactNode
 }
 
 export function SceneView({
@@ -39,6 +41,7 @@ export function SceneView({
   onCloudFail,
   onReady,
   onLoadingChange,
+  children,
 }: SceneViewProps) {
   const viewerRef = useRef<CesiumComponentRef<CesiumViewer>>(null)
   const [groundLoaded, setGroundLoaded] = useState(false)
@@ -132,6 +135,7 @@ export function SceneView({
             onError={onCloudFail}
           />
         )}
+        {children}
       </Viewer>
 
       {terrainFailed && (
