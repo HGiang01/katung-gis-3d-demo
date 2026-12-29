@@ -1,0 +1,20 @@
+name: katung-gis
+
+x-tool-volumes: &tool-volumes
+  - tiles:/data
+  - ./data:/source:ro
+
+services:
+  pipeline:
+    build: ./pipeline
+    profiles: [tools]
+    volumes: *tool-volumes
+
+  terrain:
+    # only a "latest" tag is maintained, so it is pinned by digest
+    image: tumgis/ctb-quantized-mesh@sha256:31053c0cee60fe2f6651812786b2861e1dda03b25a88f2fa6325a4a9e266ad98
+    profiles: [tools]
+    volumes: *tool-volumes
+
+volumes:
+  tiles:

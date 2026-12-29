@@ -1,0 +1,19 @@
+name: webgis
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13
+  - gdal=3.13.4
+  - pdal=2.10.2
+  - python-pdal=3.5.5
+  - laspy=2.7.0
+  - lazrs-python=0.9.0
+  - pyproj=3.8.0
+  # newest version py3dtiles' numba accepts; otherwise pip replaces it
+  - numpy=2.3.5
+  - pyyaml=6.0.5
+  - pytest=9.2.0
+  - pip
+  - pip:
+      - py3dtiles==12.1.1
