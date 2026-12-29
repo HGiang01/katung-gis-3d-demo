@@ -1,0 +1,11 @@
+slug: katung-demo
+name: KATUNG 1-5000
+version: 2026-12-29-full
+srid: 9217
+ortho: /source/ortho/KATUNG 1-5000.jpg
+las:
+  - /source/point-cloud/lidars/terra_las_1_4/*.las
+point_spacing_m: 0.25
+ground_spacing_m: 0.5
+dem_resolution_m: 1.0
+ortho_crop: null

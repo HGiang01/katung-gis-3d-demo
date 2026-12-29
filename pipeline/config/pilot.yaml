@@ -1,0 +1,14 @@
+slug: katung-demo
+name: KATUNG 1-5000
+version: 2026-12-29-pilot
+srid: 9217
+ortho: /source/ortho/KATUNG 1-5000.jpg
+las:
+  - /source/point-cloud/lidars/terra_las_1_4/cloud38.las
+  - /source/point-cloud/lidars/terra_las_1_4/cloud22_sub_block_0.las
+  - /source/point-cloud/lidars/terra_las_1_4/cloud22_sub_block_1.las
+point_spacing_m: 0.25
+ground_spacing_m: 0.5
+dem_resolution_m: 1.0
+# bounding box of the three files plus 50 m, rounded outwards to whole metres
+ortho_crop: [530509, 1551049, 532319, 1554479]
