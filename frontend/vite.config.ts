@@ -28,7 +28,12 @@ export default defineConfig({
     },
   },
   server: {
-    // tiles come from nginx on the same origin in production; its local certificate is self-signed
-    proxy: { "/tiles": { target: "https://localhost", secure: false } },
+    // tiles and the api come from nginx on the same origin in production; its local certificate is self-signed
+    proxy: Object.fromEntries(
+      ["/tiles", "/api"].map((path) => [
+        path,
+        { target: "https://localhost", secure: false },
+      ])
+    ),
   },
 })

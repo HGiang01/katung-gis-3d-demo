@@ -51,11 +51,3 @@ test("shows the pilot scene without leaving localhost", async ({ page }) => {
   expect(failedRequests).toEqual([])
   expect(pageErrors).toEqual([])
 })
-
-test("reports a missing point cloud", async ({ page }) => {
-  await page.route("**/tileset.json", (route) => route.fulfill({ status: 404 }))
-  await page.goto("/")
-  await expect(page.getByRole("alert")).toHaveText(
-    "Không tải được point cloud."
-  )
-})

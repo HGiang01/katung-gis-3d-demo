@@ -1,8 +1,14 @@
-import { RiArrowUpSLine, RiStackLine } from "@remixicon/react"
+import {
+  RiArrowUpSLine,
+  RiErrorWarningLine,
+  RiStackLine,
+} from "@remixicon/react"
 import { useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
 import logo from "@/assets/logo.png"
+import { Alert, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -28,22 +34,33 @@ interface LayerPanelProps {
   projectName: string
   settings: LayerSettings
   onSettingsChange: (change: Partial<LayerSettings>) => void
+  cloudFailed: boolean
+  onCloudRetry: () => void
 }
 
 export function LayerPanel({
   projectName,
   settings,
   onSettingsChange,
+  cloudFailed,
+  onCloudRetry,
 }: LayerPanelProps) {
   const [expanded, setExpanded] = useState(true)
   const expandButtonRef = useRef<HTMLButtonElement>(null)
   const collapseButtonRef = useRef<HTMLButtonElement>(null)
+  const cloudSwitchRef = useRef<HTMLButtonElement>(null)
 
   const changeExpanded = (nextExpanded: boolean) => {
     // the clicked button disappears, so keyboard focus moves to the other one
     flushSync(() => setExpanded(nextExpanded))
     const nextButton = nextExpanded ? collapseButtonRef : expandButtonRef
     nextButton.current?.focus()
+  }
+
+  const retryCloud = () => {
+    // the retry button disappears, so keyboard focus moves to the switch
+    flushSync(onCloudRetry)
+    cloudSwitchRef.current?.focus()
   }
 
   return (
@@ -142,42 +159,62 @@ export function LayerPanel({
 
             <Separator />
 
-            <Field orientation="horizontal">
+            <Field orientation="horizontal" data-disabled={cloudFailed}>
               <FieldLabel htmlFor="cloud-visible">Point cloud</FieldLabel>
               <Switch
+                ref={cloudSwitchRef}
                 id="cloud-visible"
-                checked={settings.cloudVisible}
+                disabled={cloudFailed}
+                checked={settings.cloudVisible && !cloudFailed}
                 onCheckedChange={(cloudVisible) =>
                   onSettingsChange({ cloudVisible })
                 }
               />
             </Field>
-            <Field>
-              <FieldTitle
-                id="color-mode-label"
-                className="text-xs text-muted-foreground"
-              >
-                Tô màu
-              </FieldTitle>
-              <ToggleGroup
-                aria-labelledby="color-mode-label"
-                variant="outline"
-                size="sm"
-                spacing={0}
-                deselectable={false}
-                value={[settings.colorMode]}
-                onValueChange={([colorMode]) =>
-                  onSettingsChange({ colorMode: colorMode as ColorMode })
-                }
-              >
-                <ToggleGroupItem value="rgb" className={colorItemClassName}>
-                  RGB
-                </ToggleGroupItem>
-                <ToggleGroupItem value="height" className={colorItemClassName}>
-                  Độ cao
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </Field>
+            {cloudFailed ? (
+              <Alert variant="destructive">
+                <RiErrorWarningLine />
+                <AlertTitle>Không tải được point cloud</AlertTitle>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="col-start-2 mt-2 justify-self-end"
+                  onClick={retryCloud}
+                >
+                  Thử lại
+                </Button>
+              </Alert>
+            ) : (
+              <Field>
+                <FieldTitle
+                  id="color-mode-label"
+                  className="text-xs text-muted-foreground"
+                >
+                  Tô màu
+                </FieldTitle>
+                <ToggleGroup
+                  aria-labelledby="color-mode-label"
+                  variant="outline"
+                  size="sm"
+                  spacing={0}
+                  deselectable={false}
+                  value={[settings.colorMode]}
+                  onValueChange={([colorMode]) =>
+                    onSettingsChange({ colorMode: colorMode as ColorMode })
+                  }
+                >
+                  <ToggleGroupItem value="rgb" className={colorItemClassName}>
+                    RGB
+                  </ToggleGroupItem>
+                  <ToggleGroupItem
+                    value="height"
+                    className={colorItemClassName}
+                  >
+                    Độ cao
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </Field>
+            )}
           </FieldGroup>
         </CardContent>
       </Card>

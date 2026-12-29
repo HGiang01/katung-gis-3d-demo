@@ -2,6 +2,7 @@ import "cesium/Build/Cesium/Widgets/widgets.css"
 
 import {
   BoundingSphere,
+  Cartesian3,
   CesiumTerrainProvider,
   Color,
   Ellipsoid,
@@ -16,24 +17,33 @@ import { Globe, useCesium, Viewer, type CesiumComponentRef } from "resium"
 import type { LayerKind, ProjectDto } from "@/api/types"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 
+import { createHeightShader } from "./height-shader"
+import type { LayerSettings } from "./layer-settings"
 import { OrthoLayer } from "./ortho-layer"
 import { PointCloudLayer } from "./point-cloud-layer"
 
 interface SceneViewProps {
   project: ProjectDto
+  settings: LayerSettings
+  /** Removes the point cloud; setting it back to false loads it again. */
+  cloudFailed: boolean
+  onCloudFail: () => void
   onReady?: (viewer: CesiumViewer) => void
   onLoadingChange?: (loading: boolean) => void
 }
 
 export function SceneView({
   project,
+  settings,
+  cloudFailed,
+  onCloudFail,
   onReady,
   onLoadingChange,
 }: SceneViewProps) {
   const viewerRef = useRef<CesiumComponentRef<CesiumViewer>>(null)
   const [groundLoaded, setGroundLoaded] = useState(false)
   const [pointsLoaded, setPointsLoaded] = useState(false)
-  const [error, setError] = useState<string>()
+  const [terrainFailed, setTerrainFailed] = useState(false)
 
   const findLayer = (kind: LayerKind) =>
     project.layers.find((layer) => layer.kind === kind)
@@ -50,8 +60,16 @@ export function SceneView({
     [terrain]
   )
 
+  const heightShader = useMemo(() => {
+    if (!pointCloud) return
+    const { minHeight, maxHeight } = pointCloud.options
+    const { longitude, latitude } = Rectangle.center(limits)
+    const center = Cartesian3.fromRadians(longitude, latitude, minHeight)
+    return createHeightShader(center, minHeight, maxHeight)
+  }, [pointCloud, limits])
+
   useEffect(() => {
-    terrainProvider?.catch(() => setError("Không tải được địa hình."))
+    terrainProvider?.catch(() => setTerrainFailed(true))
   }, [terrainProvider])
 
   const handleGroundProgress = (pendingTiles: number) => {
@@ -61,7 +79,10 @@ export function SceneView({
       setGroundLoaded(true)
   }
 
-  const loading = !error && !(groundLoaded && (pointsLoaded || !pointCloud))
+  // Cesium does not load a hidden point cloud, so nothing waits for it
+  const waitingForPoints =
+    pointCloud && settings.cloudVisible && !cloudFailed && !pointsLoaded
+  const loading = !terrainFailed && (!groundLoaded || Boolean(waitingForPoints))
 
   useEffect(() => onLoadingChange?.(loading), [loading, onLoadingChange])
 
@@ -98,26 +119,27 @@ export function SceneView({
           <OrthoLayer
             layer={orthophoto}
             bounds={project.bounds}
-            show
-            alpha={1}
+            show={settings.orthoVisible}
+            alpha={settings.orthoOpacity / 100}
           />
         )}
-        {pointCloud && (
+        {pointCloud && !cloudFailed && (
           <PointCloudLayer
             layer={pointCloud}
-            show
+            show={settings.cloudVisible}
+            shader={settings.colorMode === "height" ? heightShader : undefined}
             onLoad={() => setPointsLoaded(true)}
-            onError={() => setError("Không tải được point cloud.")}
+            onError={onCloudFail}
           />
         )}
       </Viewer>
 
-      {error && (
+      {terrainFailed && (
         <Alert
           variant="destructive"
           className="absolute top-4 left-1/2 w-fit -translate-x-1/2"
         >
-          <AlertTitle>{error}</AlertTitle>
+          <AlertTitle>Không tải được địa hình.</AlertTitle>
         </Alert>
       )}
     </div>
